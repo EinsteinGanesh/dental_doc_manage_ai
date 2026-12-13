@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel
@@ -98,9 +98,14 @@ app = FastAPI(
     description="Tamil/Tanglish WhatsApp voice-to-JSON intake, deterministic safety engine, and Supabase booking.",
 )
 
+_raw_origins = [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
+_exact_origins = [o for o in _raw_origins if "*" not in o]
+_has_vercel_wildcard = any("*.vercel.app" in o for o in _raw_origins)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+    allow_origins=_exact_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app" if _has_vercel_wildcard else None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -396,8 +401,13 @@ def create_follow_up(payload: CreateFollowUpPlanRequest) -> dict:
 
 
 @app.post("/api/v1/reminders/run-due")
-async def run_due_reminders(force: bool = Query(False)) -> dict:
+async def run_due_reminders(
+    force: bool = Query(False),
+    x_cron_secret: Optional[str] = Header(None, alias="X-Cron-Secret"),
+) -> dict:
     """Cron endpoint (run every 15 mins) to send due Tamil WhatsApp follow-up reminders."""
+    if settings.cron_secret and x_cron_secret != settings.cron_secret:
+        raise HTTPException(status_code=401, detail="Invalid X-Cron-Secret header.")
     return await process_due_follow_up_reminders(force_all_pending=force)
 
 
