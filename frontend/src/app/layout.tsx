@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import { Navbar } from "@/components/Navbar";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Dental Hospital AI — Clinic Operations",
+  description: "Tamil-first front-desk check-in, clinical safety, and doctor revenue dashboard",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="ta">
+      <body className="bg-slate-100 text-slate-900 antialiased">
+        <Navbar />
+        {children}
+      </body>
+    </html>
+  );
+}
