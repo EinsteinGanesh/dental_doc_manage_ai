@@ -1,0 +1,9 @@
+{
+  "name": "Dental Hospital AI",
+  "short_name": "Dental AI",
+  "description": "Voice-First AI Dental Hospital Management System",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f172a"
+}

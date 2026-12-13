@@ -5,6 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Dental Hospital AI — Clinic Operations",
   description: "Tamil-first front-desk check-in, clinical safety, and doctor revenue dashboard",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({

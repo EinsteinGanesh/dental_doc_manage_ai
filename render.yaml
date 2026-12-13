@@ -39,20 +39,3 @@ services:
         sync: false
       - key: CRON_SECRET
         generateValue: true
-
-  - type: cron
-    name: dental-hospital-reminders-cron
-    runtime: python
-    region: singapore
-    schedule: "*/15 * * * *"
-    buildCommand: echo "Cron ready"
-    startCommand: >
-      python -c "import os, urllib.request;
-      req = urllib.request.Request(os.environ['API_URL'] + '/api/v1/reminders/run-due', method='POST',
-      headers={'X-Cron-Secret': os.environ['CRON_SECRET']});
-      print(urllib.request.urlopen(req).read().decode())"
-    envVars:
-      - key: API_URL
-        value: https://dental-hospital-api.onrender.com
-      - key: CRON_SECRET
-        sync: false
