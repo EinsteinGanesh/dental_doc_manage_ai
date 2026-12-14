@@ -157,6 +157,51 @@ def get_latest_pending_intake_for_nurse(nurse_phone: str) -> Optional[str]:
     return None
 
 
+def get_latest_pending_clarification_for_nurse(
+    nurse_phone: str,
+    max_age_minutes: int = 30,
+) -> Optional[dict]:
+    """Return the most recent pending_clarification row for a nurse phone within max_age_minutes."""
+    client = get_supabase_client()
+    if client is None:
+        return None
+    cutoff = (datetime.now().astimezone() - timedelta(minutes=max_age_minutes)).isoformat()
+    resp = (
+        client.table("voice_intake_logs")
+        .select("*")
+        .eq("nurse_phone", nurse_phone)
+        .eq("status", "pending_clarification")
+        .gte("created_at", cutoff)
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if resp.data:
+        return resp.data[0]
+    return None
+
+
+def update_voice_intake_log(
+    intake_log_id: str,
+    result: IntakePipelineResult,
+) -> None:
+    """Update an existing voice_intake_logs row after merging follow-up clarification details."""
+    client = get_supabase_client()
+    if client is None:
+        return
+    status = "pending_clarification" if result.requires_clarification else "pending_confirmation"
+    client.table("voice_intake_logs").update(
+        {
+            "raw_transcript": result.raw_transcript,
+            "extracted_json": result.extraction.model_dump(),
+            "missing_fields": result.missing_fields,
+            "slot_conflict": result.slot_conflict,
+            "safety_alerts": [a.model_dump() for a in result.safety_alerts],
+            "status": status,
+        }
+    ).eq("id", intake_log_id).execute()
+
+
 def reject_intake_log(intake_log_id: str) -> None:
     """Mark a pending intake log as rejected when nurse chooses Edit/Cancel."""
     client = get_supabase_client()

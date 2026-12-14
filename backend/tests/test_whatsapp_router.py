@@ -225,3 +225,54 @@ def test_whatsapp_dispatch_multiple_payments_in_one_voice_note(monkeypatch):
     assert "Ganesan — ₹8,000" in res["reply_ta"]
     assert "Arun — ₹9,000" in res["reply_ta"]
     assert "Murugan (₹7,000)" in res["reply_ta"]
+
+
+def test_whatsapp_dispatch_merges_pending_clarification(monkeypatch):
+    updated_calls = []
+
+    monkeypatch.setattr(
+        whatsapp_service,
+        "get_latest_pending_clarification_for_nurse",
+        lambda _phone: {
+            "id": "draft-log-123",
+            "raw_transcript": "Prabhu age 15 tomorrow 3pm no allergies",
+            "extracted_json": {
+                "patient_name": "Prabhu",
+                "phone": None,
+                "age": 15,
+                "symptoms": ["toothache"],
+                "medical_conditions": [],
+                "allergies": [],
+                "allergy_status_mentioned": True,
+                "prescribed_medicines": [],
+                "appointment_datetime": "2026-12-15T15:00:00+05:30",
+            },
+        },
+    )
+    monkeypatch.setattr(whatsapp_service, "get_default_doctor_id", lambda: "doc-1")
+    monkeypatch.setattr(whatsapp_service, "check_doctor_slot_conflict", lambda _d, _dt: False)
+    monkeypatch.setattr(whatsapp_service, "load_safety_rules", lambda: [])
+    monkeypatch.setattr(
+        whatsapp_service,
+        "update_voice_intake_log",
+        lambda log_id, result: updated_calls.append((log_id, result)),
+    )
+
+    res = whatsapp_service.dispatch_whatsapp_intent(
+        transcript="மொபைல் நம்பர் 9894638756.",
+        sender_phone="918344163734",
+        intent_extractor=lambda _: WhatsAppIntentExtraction(
+            intent="book_appointment",
+            phone="9894638756",
+            allergy_status_mentioned=False,
+        ),
+    )
+
+    assert res["intent"] == "book_appointment"
+    assert len(updated_calls) == 1
+    assert updated_calls[0][0] == "draft-log-123"
+    assert res["data"]["extraction"]["patient_name"] == "Prabhu"
+    assert res["data"]["extraction"]["phone"] == "9894638756"
+    assert res["data"]["extraction"]["age"] == 15
+    assert any(b["id"] == "confirm_intake:draft-log-123" for b in res["buttons"])
+

@@ -18,6 +18,7 @@ from app.services.supabase_repo import (
     get_doctor_dashboard_data,
     get_finance_summary,
     get_lab_order_by_id,
+    get_latest_pending_clarification_for_nurse,
     get_latest_pending_intake_for_nurse,
     get_supabase_client,
     list_medicine_inventory,
@@ -28,7 +29,27 @@ from app.services.supabase_repo import (
     update_follow_up_reminder_status,
     update_intake_log_slot,
     update_lab_order_status,
+    update_voice_intake_log,
 )
+
+
+def _merge_extractions(prev: VoiceIntakeExtraction, curr: VoiceIntakeExtraction) -> VoiceIntakeExtraction:
+    """Merge follow-up clarification fields into a previous partial intake without losing prior details."""
+    def _merge_list(a: list[str], b: list[str]) -> list[str]:
+        return list(dict.fromkeys([*a, *b]))
+
+    return VoiceIntakeExtraction(
+        patient_name=curr.patient_name or prev.patient_name,
+        phone=curr.phone or prev.phone,
+        age=curr.age if curr.age is not None else prev.age,
+        symptoms=_merge_list(prev.symptoms, curr.symptoms),
+        medical_conditions=_merge_list(prev.medical_conditions, curr.medical_conditions),
+        allergies=_merge_list(prev.allergies, curr.allergies),
+        allergy_status_mentioned=prev.allergy_status_mentioned or curr.allergy_status_mentioned,
+        prescribed_medicines=_merge_list(prev.prescribed_medicines, curr.prescribed_medicines),
+        appointment_datetime=curr.appointment_datetime or prev.appointment_datetime,
+        clarification_needed_ta=None,
+    )
 
 
 def dispatch_whatsapp_intent(
@@ -60,6 +81,18 @@ def dispatch_whatsapp_intent(
             appointment_datetime=parsed.appointment_datetime,
             clarification_needed_ta=parsed.clarification_needed_ta,
         )
+        pending_draft = get_latest_pending_clarification_for_nurse(sender_phone)
+        merged_transcript = transcript
+        if pending_draft and pending_draft.get("extracted_json"):
+            try:
+                prev_intake = VoiceIntakeExtraction.model_validate(pending_draft["extracted_json"])
+                intake = _merge_extractions(prev_intake, intake)
+                prev_raw = (pending_draft.get("raw_transcript") or "").strip()
+                if prev_raw:
+                    merged_transcript = f"{prev_raw} | {transcript}"
+            except Exception:
+                pending_draft = None
+
         slot_conflict = False
         suggested_slot_iso: Optional[str] = None
         if intake.appointment_datetime:
@@ -72,7 +105,7 @@ def dispatch_whatsapp_intent(
                 slot_conflict = False
 
         result = evaluate_intake(
-            transcript=transcript,
+            transcript=merged_transcript,
             detected_language=detected_language,
             extractor_fn=lambda _: intake,
             slot_conflict=slot_conflict,
@@ -91,7 +124,11 @@ def dispatch_whatsapp_intent(
                 WhatsAppButton(id="edit_intake", title="🕒 வேறு நேரம்"),
             ]
 
-        result.intake_log_id = log_voice_intake(sender_phone, result, stt_provider="whatsapp")
+        if pending_draft and pending_draft.get("id"):
+            update_voice_intake_log(pending_draft["id"], result)
+            result.intake_log_id = pending_draft["id"]
+        else:
+            result.intake_log_id = log_voice_intake(sender_phone, result, stt_provider="whatsapp")
         buttons = []
         for b in result.whatsapp_buttons:
             btn_id = f"{b.id}:{result.intake_log_id}" if result.intake_log_id else b.id
