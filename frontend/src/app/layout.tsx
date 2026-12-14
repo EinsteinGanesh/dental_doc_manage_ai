@@ -16,10 +16,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ta">
-      <body className="bg-slate-100 text-slate-900 antialiased">
+      <body className="bg-[#f8fafc] text-slate-900 antialiased">
         <StaffRoleProvider>
-          <Navbar />
-          {children}
+          <div className="min-h-screen md:flex">
+            <Navbar />
+            <div className="flex-1 min-w-0">{children}</div>
+          </div>
         </StaffRoleProvider>
       </body>
     </html>
