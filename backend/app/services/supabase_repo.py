@@ -161,7 +161,7 @@ def get_latest_pending_clarification_for_nurse(
     nurse_phone: str,
     max_age_minutes: int = 30,
 ) -> Optional[dict]:
-    """Return the most recent pending_clarification row for a nurse phone within max_age_minutes."""
+    """Return the most recent editable draft (pending_clarification, rejected, or pending_confirmation) for a nurse phone."""
     client = get_supabase_client()
     if client is None:
         return None
@@ -170,13 +170,12 @@ def get_latest_pending_clarification_for_nurse(
         client.table("voice_intake_logs")
         .select("*")
         .eq("nurse_phone", nurse_phone)
-        .eq("status", "pending_clarification")
         .gte("created_at", cutoff)
         .order("created_at", desc=True)
         .limit(1)
         .execute()
     )
-    if resp.data:
+    if resp.data and resp.data[0].get("status") in ("pending_clarification", "rejected", "pending_confirmation"):
         return resp.data[0]
     return None
 

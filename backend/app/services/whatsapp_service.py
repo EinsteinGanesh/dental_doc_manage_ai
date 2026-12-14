@@ -83,13 +83,26 @@ def dispatch_whatsapp_intent(
         )
         pending_draft = get_latest_pending_clarification_for_nurse(sender_phone)
         merged_transcript = transcript
+        was_edit = False
         if pending_draft and pending_draft.get("extracted_json"):
             try:
                 prev_intake = VoiceIntakeExtraction.model_validate(pending_draft["extracted_json"])
-                intake = _merge_extractions(prev_intake, intake)
-                prev_raw = (pending_draft.get("raw_transcript") or "").strip()
-                if prev_raw:
-                    merged_transcript = f"{prev_raw} | {transcript}"
+                draft_status = pending_draft.get("status") or "pending_clarification"
+                is_partial_update = (
+                    (not intake.patient_name and bool(prev_intake.patient_name))
+                    or (not intake.phone and bool(prev_intake.phone))
+                    or (not intake.appointment_datetime and bool(prev_intake.appointment_datetime))
+                )
+                if draft_status in ("pending_clarification", "rejected") or (
+                    draft_status == "pending_confirmation" and is_partial_update
+                ):
+                    was_edit = draft_status in ("rejected", "pending_confirmation")
+                    intake = _merge_extractions(prev_intake, intake)
+                    prev_raw = (pending_draft.get("raw_transcript") or "").strip()
+                    if prev_raw:
+                        merged_transcript = f"{prev_raw} | {transcript}"
+                else:
+                    pending_draft = None
             except Exception:
                 pending_draft = None
 
@@ -123,6 +136,9 @@ def dispatch_whatsapp_intent(
                 WhatsAppButton(id="move_slot", title=f"✅ {sug_time} மாற்றவும்"),
                 WhatsAppButton(id="edit_intake", title="🕒 வேறு நேரம்"),
             ]
+
+        elif was_edit and not result.requires_clarification:
+            result.whatsapp_reply_ta = f"✏️ விவரம் மாற்றப்பட்டது! இது சரியா என்று சரிபார்க்கவும்:\n\n{result.whatsapp_reply_ta}"
 
         if pending_draft and pending_draft.get("id"):
             update_voice_intake_log(pending_draft["id"], result)
