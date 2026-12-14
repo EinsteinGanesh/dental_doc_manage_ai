@@ -20,6 +20,7 @@ from app.services.supabase_repo import (
     get_lab_order_by_id,
     get_latest_pending_clarification_for_nurse,
     get_latest_pending_intake_for_nurse,
+    get_staff_role_by_phone,
     get_supabase_client,
     list_medicine_inventory,
     load_safety_rules,
@@ -270,6 +271,16 @@ def dispatch_whatsapp_intent(
         }
 
     # Doctor intents: doctor_appointments, doctor_sales, doctor_summary
+    if parsed.intent in ("doctor_sales", "doctor_summary"):
+        sender_role = get_staff_role_by_phone(sender_phone)
+        if sender_role not in ("doctor", "admin"):
+            return {
+                "intent": parsed.intent,
+                "reply_ta": "மன்னிக்கவும், மொத்த வருமான விவரங்கள் டாக்டருக்கு மட்டுமே அணுக முடியும்.",
+                "buttons": [],
+                "data": {"access_denied": True},
+            }
+
     dash = get_doctor_dashboard_data()
     rev = dash["revenue"]
     appts = dash["appointments"]

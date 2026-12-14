@@ -217,6 +217,23 @@ def get_default_doctor_id() -> str:
     return _get_or_create_demo_doctor(client)
 
 
+def get_staff_role_by_phone(phone: str) -> Optional[str]:
+    """Look up a staff member's role from staff_profiles by phone number (matching last 10 digits)."""
+    client = get_supabase_client()
+    if client is None:
+        return None
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    if not digits:
+        return None
+    last10 = digits[-10:]
+    resp = client.table("staff_profiles").select("role, phone").execute()
+    for row in resp.data or []:
+        row_digits = "".join(ch for ch in (row.get("phone") or "") if ch.isdigit())
+        if row_digits and (row_digits == digits or row_digits[-10:] == last10):
+            return row.get("role")
+    return None
+
+
 def confirm_intake_and_book(intake_log_id: str, doctor_id: str) -> dict:
     """
     Confirm a pending voice intake: upsert patient by phone, record allergies/conditions,

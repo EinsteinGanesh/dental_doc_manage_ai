@@ -3,6 +3,7 @@ from app.services import whatsapp_service
 
 
 def test_whatsapp_dispatch_doctor_sales(monkeypatch):
+    monkeypatch.setattr(whatsapp_service, "get_staff_role_by_phone", lambda _p: "doctor")
     monkeypatch.setattr(
         whatsapp_service,
         "get_doctor_dashboard_data",
@@ -26,6 +27,19 @@ def test_whatsapp_dispatch_doctor_sales(monkeypatch):
     assert res["intent"] == "doctor_sales"
     assert "₹1,000" in res["reply_ta"]
     assert "UPI: ₹600" in res["reply_ta"]
+
+
+def test_whatsapp_dispatch_nurse_denied_doctor_sales(monkeypatch):
+    monkeypatch.setattr(whatsapp_service, "get_staff_role_by_phone", lambda _p: "nurse")
+
+    res = whatsapp_service.dispatch_whatsapp_intent(
+        transcript="இன்னைக்கு மொத்த வசூல் எவ்வளவு?",
+        sender_phone="+919876500001",
+        intent_extractor=lambda _: WhatsAppIntentExtraction(intent="doctor_sales"),
+    )
+    assert res["intent"] == "doctor_sales"
+    assert res["reply_ta"] == "மன்னிக்கவும், மொத்த வருமான விவரங்கள் டாக்டருக்கு மட்டுமே அணுக முடியும்."
+    assert res["data"]["access_denied"] is True
 
 
 def test_whatsapp_dispatch_medicine_given_low_stock_alert(monkeypatch):

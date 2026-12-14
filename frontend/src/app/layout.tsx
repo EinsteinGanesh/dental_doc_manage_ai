@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar";
+import { StaffRoleProvider } from "@/lib/staffRole";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,8 +17,10 @@ export default function RootLayout({
   return (
     <html lang="ta">
       <body className="bg-slate-100 text-slate-900 antialiased">
-        <Navbar />
-        {children}
+        <StaffRoleProvider>
+          <Navbar />
+          {children}
+        </StaffRoleProvider>
       </body>
     </html>
   );

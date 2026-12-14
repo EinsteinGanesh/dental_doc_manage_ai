@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { getAuthHeaders } from "@/lib/staffRole";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -84,9 +85,10 @@ export function FinancePanel() {
 
   const loadFinance = useCallback(async () => {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(
         `${API_BASE}/api/v1/finance/summary?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`,
-        { cache: "no-store" }
+        { cache: "no-store", headers }
       );
       if (!res.ok) throw new Error(`API error ${res.status}`);
       setSummary(await res.json());
@@ -110,9 +112,10 @@ export function FinancePanel() {
     setSaving(true);
     setFeedback(null);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`${API_BASE}/api/v1/finance/expenses`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
           expense_date: expDate,
           category,
@@ -144,7 +147,11 @@ export function FinancePanel() {
   async function handleDeleteExpense(id: string) {
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/finance/expenses/${id}`, { method: "DELETE" });
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${API_BASE}/api/v1/finance/expenses/${id}`, {
+        method: "DELETE",
+        headers,
+      });
       if (!res.ok) throw new Error(`Failed (${res.status})`);
       await loadFinance();
     } catch (err) {
@@ -156,6 +163,29 @@ export function FinancePanel() {
   }
 
   const pdfUrl = `${API_BASE}/api/v1/finance/statement/pdf?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`;
+
+  async function handleDownloadPdf() {
+    setFeedback(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(pdfUrl, { headers });
+      if (!res.ok) throw new Error(`Failed (${res.status})`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `clinic-cashflow-${startDate}-to-${endDate}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        msg: err instanceof Error ? err.message : "Failed to download PDF",
+      });
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -233,14 +263,13 @@ export function FinancePanel() {
               Select a preset or custom range, preview category totals, and export CA-ready PDF
             </p>
           </div>
-          <a
-            href={pdfUrl}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
             className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
           >
             📄 Download Cash Flow PDF
-          </a>
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

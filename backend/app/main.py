@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 
-from app.auth import verify_staff_token
+from app.auth import CurrentStaff, require_doctor_role, verify_staff_token
 from app.config import settings
 from app.schemas import (
     AdjustStockRequest,
@@ -225,10 +225,23 @@ def seed_demo_appointment() -> dict:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@app.get("/api/v1/auth/me")
+def get_current_staff_me(staff: CurrentStaff = Depends(verify_staff_token)) -> dict:
+    """Return the authenticated staff member's id, full_name, and role."""
+    return staff.model_dump()
+
+
 @app.get("/api/v1/doctor/dashboard")
-def doctor_dashboard() -> dict:
-    """Return daily appointment plan, revenue breakdown (Cash/UPI/Card), and morning WhatsApp digest."""
-    return get_doctor_dashboard_data()
+def doctor_dashboard(staff: CurrentStaff = Depends(verify_staff_token)) -> dict:
+    """Return daily appointment plan, revenue breakdown (for doctor/admin), and morning WhatsApp digest."""
+    data = get_doctor_dashboard_data()
+    if staff.role not in ("doctor", "admin"):
+        data["revenue"] = None
+        data["today_collection"] = None
+        data["month_collection"] = None
+        data["sales_breakdown"] = None
+        data["morning_digest_ta"] = None
+    return data
 
 
 @app.post("/api/v1/doctor/safety-check", response_model=list[SafetyAlert])
@@ -594,6 +607,7 @@ def add_blocked_slot(
 def finance_summary(
     start_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     end_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    _staff: CurrentStaff = Depends(require_doctor_role),
 ) -> dict:
     """Return IST-aligned Today's Collection, Monthly Cash Flow, and range-filtered income/expenses."""
     return get_finance_summary(start_date, end_date)
@@ -602,7 +616,7 @@ def finance_summary(
 @app.post("/api/v1/finance/expenses")
 def add_clinic_expense(
     payload: CreateExpenseRequest,
-    _staff=Depends(verify_staff_token),
+    _staff: CurrentStaff = Depends(require_doctor_role),
 ) -> dict:
     """Record a clinic expense."""
     try:
@@ -616,7 +630,7 @@ def add_clinic_expense(
 @app.delete("/api/v1/finance/expenses/{expense_id}")
 def remove_clinic_expense(
     expense_id: str,
-    _staff=Depends(verify_staff_token),
+    _staff: CurrentStaff = Depends(require_doctor_role),
 ) -> dict:
     """Delete a clinic expense."""
     try:
@@ -630,6 +644,7 @@ def remove_clinic_expense(
 def download_cashflow_pdf(
     start_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     end_date: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    _staff: CurrentStaff = Depends(require_doctor_role),
 ) -> Response:
     """Generate and stream a printable Clinic Cash Flow & Tax Statement PDF."""
     summary = get_finance_summary(start_date, end_date)

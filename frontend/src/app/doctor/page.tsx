@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BlockedSlotItem, CalendarAppointment, DayCalendar } from "@/components/DayCalendar";
 import { FinancePanel } from "@/components/FinancePanel";
+import { getAuthHeaders, useStaffRole } from "@/lib/staffRole";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -80,6 +81,7 @@ function formatTimeIST(iso: string): string {
 }
 
 export default function DoctorDashboardPage() {
+  const { isDoctorOrAdmin } = useStaffRole();
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<BlockedSlotItem[]>([]);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
@@ -128,8 +130,9 @@ export default function DoctorDashboardPage() {
 
   const loadDashboard = useCallback(async () => {
     try {
+      const headers = await getAuthHeaders();
       const [dashRes, apptRes, fuRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/doctor/dashboard`, { cache: "no-store" }),
+        fetch(`${API_BASE}/api/v1/doctor/dashboard`, { cache: "no-store", headers }),
         fetch(`${API_BASE}/api/v1/appointments?date=${encodeURIComponent(selectedDate)}`, {
           cache: "no-store",
         }),
@@ -138,7 +141,7 @@ export default function DoctorDashboardPage() {
       if (!dashRes.ok) throw new Error(`API error ${dashRes.status}`);
       const data = await dashRes.json();
       if (data.revenue) setRevenue(data.revenue);
-      if (data.morning_digest_ta) setDigest(data.morning_digest_ta);
+      setDigest(data.morning_digest_ta || "");
 
       if (apptRes.ok) {
         const apptData = await apptRes.json();
@@ -353,19 +356,21 @@ export default function DoctorDashboardPage() {
             >
               🩺 Clinical &amp; Calendar
             </button>
-            <button
-              type="button"
-              onClick={() => setDoctorTab("finance")}
-              className={`rounded-lg px-4 py-2 transition ${
-                doctorTab === "finance" ? "bg-emerald-600 text-white" : "text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              💰 Finance &amp; Cash Flow (Tax PDF)
-            </button>
+            {isDoctorOrAdmin && (
+              <button
+                type="button"
+                onClick={() => setDoctorTab("finance")}
+                className={`rounded-lg px-4 py-2 transition ${
+                  doctorTab === "finance" ? "bg-emerald-600 text-white" : "text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                💰 Finance &amp; Cash Flow (Tax PDF)
+              </button>
+            )}
           </div>
         </div>
 
-        {doctorTab === "finance" ? (
+        {isDoctorOrAdmin && doctorTab === "finance" ? (
           <FinancePanel />
         ) : (
           <>
@@ -378,29 +383,33 @@ export default function DoctorDashboardPage() {
               Checked In: {checkedInCount} • Done: {completedCount}
             </p>
           </div>
-          <div className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
-            <p className="text-xs font-semibold uppercase text-slate-500">Total Billed</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">
-              ₹{revenue.total_billed.toLocaleString("en-IN")}
-            </p>
-            <p className="text-xs text-slate-500 mt-1">All recorded visits</p>
-          </div>
-          <div className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
-            <p className="text-xs font-semibold uppercase text-emerald-700">Collected</p>
-            <p className="text-2xl font-bold text-emerald-700 mt-1">
-              ₹{revenue.total_collected.toLocaleString("en-IN")}
-            </p>
-            <p className="text-xs text-slate-600 mt-1">
-              Cash ₹{revenue.by_method.cash} • UPI ₹{revenue.by_method.upi} • Card ₹{revenue.by_method.card}
-            </p>
-          </div>
-          <div className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
-            <p className="text-xs font-semibold uppercase text-amber-700">Pending Balance</p>
-            <p className="text-2xl font-bold text-amber-700 mt-1">
-              ₹{revenue.pending_balance.toLocaleString("en-IN")}
-            </p>
-            <p className="text-xs text-slate-500 mt-1">Unpaid / partial invoices</p>
-          </div>
+          {isDoctorOrAdmin && (
+            <>
+              <div className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
+                <p className="text-xs font-semibold uppercase text-slate-500">Total Billed</p>
+                <p className="text-2xl font-bold text-slate-900 mt-1">
+                  ₹{revenue.total_billed.toLocaleString("en-IN")}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">All recorded visits</p>
+              </div>
+              <div className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
+                <p className="text-xs font-semibold uppercase text-emerald-700">Collected</p>
+                <p className="text-2xl font-bold text-emerald-700 mt-1">
+                  ₹{revenue.total_collected.toLocaleString("en-IN")}
+                </p>
+                <p className="text-xs text-slate-600 mt-1">
+                  Cash ₹{revenue.by_method.cash} • UPI ₹{revenue.by_method.upi} • Card ₹{revenue.by_method.card}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
+                <p className="text-xs font-semibold uppercase text-amber-700">Pending Balance</p>
+                <p className="text-2xl font-bold text-amber-700 mt-1">
+                  ₹{revenue.pending_balance.toLocaleString("en-IN")}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">Unpaid / partial invoices</p>
+              </div>
+            </>
+          )}
         </section>
 
         {/* Morning WhatsApp Digest Preview */}

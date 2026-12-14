@@ -4,11 +4,21 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { isAuthConfigured, supabase } from "@/lib/supabaseClient";
+import { useStaffRole } from "@/lib/staffRole";
+
+function formatRoleLabel(role: string | null): string {
+  if (role === "doctor") return "Doctor";
+  if (role === "admin") return "Admin";
+  if (role === "nurse") return "Nurse";
+  if (role === "front_desk") return "Front Desk";
+  return role || "Staff";
+}
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const { fullName, role } = useStaffRole();
 
   useEffect(() => {
     if (!supabase) return;
@@ -101,13 +111,20 @@ export function Navbar() {
             🧪 லேப் / Lab
           </Link>
           {isAuthConfigured && userEmail ? (
-            <button
-              onClick={handleSignOut}
-              className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-rose-700"
-              title={userEmail}
-            >
-              🚪 Sign Out
-            </button>
+            <div className="flex items-center gap-2">
+              {fullName && role && (
+                <span className="rounded-full bg-slate-800 border border-slate-700 px-3 py-1 text-xs font-semibold text-emerald-300">
+                  {fullName} ({formatRoleLabel(role)})
+                </span>
+              )}
+              <button
+                onClick={handleSignOut}
+                className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-rose-700"
+                title={userEmail}
+              >
+                🚪 Sign Out
+              </button>
+            </div>
           ) : (
             <Link
               href="/login"
