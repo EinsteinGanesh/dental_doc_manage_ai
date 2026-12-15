@@ -344,3 +344,33 @@ def test_whatsapp_dispatch_merges_after_edit_button(monkeypatch):
     assert any(b["id"] == "confirm_intake:draft-edit-456" for b in res["buttons"])
 
 
+def test_whatsapp_dispatch_doctor_appointments_includes_time(monkeypatch):
+    monkeypatch.setattr(
+        whatsapp_service,
+        "get_doctor_dashboard_data",
+        lambda: {
+            "appointments": [
+                {
+                    "id": "1",
+                    "scheduled_start": "2026-12-15T10:30:00+05:30",
+                    "status": "scheduled",
+                    "chief_complaint": "toothache",
+                    "patients": {"full_name": "Darshini"},
+                }
+            ],
+            "revenue": {"total_billed": 0, "total_collected": 0, "pending_balance": 0, "by_method": {"cash": 0, "upi": 0, "card": 0}},
+            "morning_digest_ta": "Digest",
+        },
+    )
+
+    res = whatsapp_service.dispatch_whatsapp_intent(
+        transcript="இன்னைக்கு என்ன அப்பாயின்ட்மென்ட் இருக்கு?",
+        sender_phone="+919999900001",
+        intent_extractor=lambda _: WhatsAppIntentExtraction(intent="doctor_appointments"),
+    )
+    assert res["intent"] == "doctor_appointments"
+    assert "10:30 AM" in res["reply_ta"]
+    assert "Darshini" in res["reply_ta"]
+
+
+

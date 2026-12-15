@@ -3,6 +3,7 @@ from typing import Callable, Optional
 import httpx
 
 from app.config import settings
+from app.services.availability import IST_TZ
 from app.schemas import CreateExpenseRequest, VoiceIntakeExtraction, WhatsAppButton, WhatsAppIntentExtraction
 from app.services.finance_service import CATEGORY_LABELS
 from app.services.intake_pipeline import evaluate_intake
@@ -289,7 +290,14 @@ def dispatch_whatsapp_intent(
         lines = [f"📅 *இன்றைய அப்பாயின்ட்மென்ட்கள் ({len(appts)}):*"]
         for a in appts[:10]:
             p = a.get("patients") or {}
-            lines.append(f"• {p.get('full_name', 'Patient')} ({a.get('status')}) — {a.get('chief_complaint') or '-'}")
+            time_label = ""
+            if a.get("scheduled_start"):
+                try:
+                    dt = datetime.fromisoformat(a["scheduled_start"].replace("Z", "+00:00"))
+                    time_label = f"🕒 {dt.astimezone(IST_TZ).strftime('%I:%M %p')} — "
+                except Exception:
+                    time_label = ""
+            lines.append(f"• {time_label}{p.get('full_name', 'Patient')} ({a.get('status')}) — {a.get('chief_complaint') or '-'}")
         if not appts:
             lines.append("இன்று அப்பாயின்ட்மென்ட்கள் இல்லை.")
         return {"intent": parsed.intent, "reply_ta": "\n".join(lines), "buttons": [], "data": dash}
