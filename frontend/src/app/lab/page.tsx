@@ -399,9 +399,6 @@ export default function LabTrackerPage() {
                     const labPhoneRaw = o.lab_whatsapp || o.dental_labs?.whatsapp_number;
                     const waDigits = normalizeIndianWaDigits(labPhoneRaw);
                     const patientName = o.patients?.full_name || "Patient";
-                    const waStatusText = encodeURIComponent(
-                      `வணக்கம் ${o.lab_name}! Dental Hospital-ல் இருந்து அனுப்பிய ${patientName} அவர்களின் ${o.item_type} (Sent: ${o.sent_date}) தயாராகிவிட்டதா? Please share status.`
-                    );
 
                     return (
                       <tr key={o.id} className={isOverdue ? "bg-rose-50/70" : ""}>
@@ -442,21 +439,12 @@ export default function LabTrackerPage() {
                           {o.status === "sent_to_lab" && (
                             <>
                               {waDigits && (
-                                <a
-                                  href={`https://wa.me/${waDigits}?text=${waStatusText}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-block rounded-lg bg-sky-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-sky-700"
+                                <button
+                                  type="button"
+                                  onClick={() => handlePingLabBot(o.id)}
+                                  className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-700"
                                 >
                                   📲 Ask Lab Status (WhatsApp)
-                                </a>
-                              )}
-                              {waDigits && (
-                                <button
-                                  onClick={() => handlePingLabBot(o.id)}
-                                  className="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
-                                >
-                                  🤖 Ping Lab
                                 </button>
                               )}
                               <button
