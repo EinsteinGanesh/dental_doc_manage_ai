@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 interface SupplierItem {
   id: string;
@@ -225,12 +226,15 @@ export default function InventoryPage() {
             </h2>
             <div className="space-y-2">
               {notifications.map((n) => {
-                const phoneDigits = (n.suppliers?.phone || "").replace(/\D/g, "");
+                const supplierPhone = n.suppliers?.phone || "";
                 const medLabel = n.medicine_inventory?.medicine_name || "Medicine";
                 const unitLabel = n.medicine_inventory?.unit || "units";
-                const waText = encodeURIComponent(
-                  `Hello ${n.suppliers?.name || "Supplier"}, please restock ${medLabel} for our Dental Hospital (Current stock: ${n.current_stock} ${unitLabel}).`
-                );
+                const waUrl = supplierPhone
+                  ? buildWhatsAppUrl(
+                      supplierPhone,
+                      `Hello ${n.suppliers?.name || "Supplier"}, please restock ${medLabel} for our Dental Hospital (Current stock: ${n.current_stock} ${unitLabel}).`
+                    )
+                  : "";
 
                 return (
                   <div
@@ -248,9 +252,9 @@ export default function InventoryPage() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      {phoneDigits && (
+                      {waUrl && (
                         <a
-                          href={`https://wa.me/${phoneDigits}?text=${waText}`}
+                          href={waUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"

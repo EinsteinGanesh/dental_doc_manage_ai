@@ -669,6 +669,13 @@ async def receive_whatsapp_webhook(request: Request) -> dict[str, str]:
     for entry in body.get("entry", []):
         for change in entry.get("changes", []):
             value = change.get("value", {})
+            for st in value.get("statuses", []):
+                if st.get("status") == "failed":
+                    for err in st.get("errors", []):
+                        if err.get("code") == 131047:
+                            print(
+                                f"[WhatsApp Warning] 24h window closed for {st.get('recipient_id')} — use wa.me link or approved template"
+                            )
             phone_number_id = value.get("metadata", {}).get("phone_number_id", "")
             for msg in value.get("messages", []):
                 sender = msg.get("from", "")

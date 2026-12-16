@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 interface PatientOption {
   id: string;
@@ -28,13 +29,6 @@ interface LabOrderItem {
   received_at?: string | null;
   patients?: { id: string; full_name: string; phone: string } | null;
   dental_labs?: { id: string; name: string; whatsapp_number: string } | null;
-}
-
-function normalizeIndianWaDigits(raw?: string | null): string {
-  const digits = (raw || "").replace(/\D/g, "");
-  if (!digits) return "";
-  if (digits.length === 10) return `91${digits}`;
-  return digits;
 }
 
 export default function LabTrackerPage() {
@@ -396,8 +390,8 @@ export default function LabTrackerPage() {
                   orders.map((o) => {
                     const isOverdue = o.status === "sent_to_lab" && o.expected_date < todayStr;
                     const labPhoneRaw = o.lab_whatsapp || o.dental_labs?.whatsapp_number;
-                    const waDigits = normalizeIndianWaDigits(labPhoneRaw);
                     const patientName = o.patients?.full_name || "Patient";
+                    const labStatusMsg = `வணக்கம் ${o.lab_name}, பேஷண்ட் ${patientName} உடைய ${o.item_type} (Sent: ${o.sent_date}) ரெடி ஆகிவிட்டதா? எப்போ டெலிவரி வரும்?`;
 
                     return (
                       <tr key={o.id} className={isOverdue ? "bg-rose-50/70" : ""}>
@@ -437,15 +431,19 @@ export default function LabTrackerPage() {
                         <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                           {o.status === "sent_to_lab" && (
                             <>
-                              {waDigits && (
-                                <button
-                                  type="button"
-                                  onClick={() => handlePingLabBot(o.id)}
-                                  className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-700"
-                                >
-                                  📲 Ask Lab Status (WhatsApp)
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                disabled={!labPhoneRaw}
+                                title={!labPhoneRaw ? "Add lab WhatsApp number first" : "Open WhatsApp with pre-filled status message"}
+                                onClick={() => {
+                                  if (labPhoneRaw) {
+                                    window.open(buildWhatsAppUrl(labPhoneRaw, labStatusMsg), "_blank", "noopener,noreferrer");
+                                  }
+                                }}
+                                className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed"
+                              >
+                                💬 Ask Lab Status
+                              </button>
                               <button
                                 onClick={() => handleStatusChange(o.id, "received")}
                                 className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
