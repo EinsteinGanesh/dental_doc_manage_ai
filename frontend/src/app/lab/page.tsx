@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 interface PatientOption {
   id: string;
@@ -66,9 +65,9 @@ export default function LabTrackerPage() {
   const loadData = useCallback(async () => {
     try {
       const [ordRes, patRes, labRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/lab-orders`, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/v1/patients`, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/v1/dental-labs`, { cache: "no-store" }),
+        apiFetch("/api/v1/lab-orders", { cache: "no-store" }),
+        apiFetch("/api/v1/patients", { cache: "no-store" }),
+        apiFetch("/api/v1/dental-labs", { cache: "no-store" }),
       ]);
       if (ordRes.ok) {
         const data = await ordRes.json();
@@ -113,7 +112,7 @@ export default function LabTrackerPage() {
     setSavingLab(true);
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/dental-labs`, {
+      const res = await apiFetch("/api/v1/dental-labs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -146,7 +145,7 @@ export default function LabTrackerPage() {
     setSubmitting(true);
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/lab-orders`, {
+      const res = await apiFetch("/api/v1/lab-orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -177,7 +176,7 @@ export default function LabTrackerPage() {
   async function handlePingLabBot(orderId: string) {
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/lab-orders/${orderId}/ping-lab`, {
+      const res = await apiFetch(`/api/v1/lab-orders/${orderId}/ping-lab`, {
         method: "POST",
       });
       if (!res.ok) {
@@ -202,7 +201,7 @@ export default function LabTrackerPage() {
   async function handleStatusChange(orderId: string, status: "received" | "fitted") {
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/lab-orders/${orderId}/status`, {
+      const res = await apiFetch(`/api/v1/lab-orders/${orderId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),

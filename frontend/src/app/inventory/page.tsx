@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 interface SupplierItem {
   id: string;
@@ -60,8 +59,8 @@ export default function InventoryPage() {
     try {
       setError(null);
       const [invRes, supRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/inventory`, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/v1/suppliers`, { cache: "no-store" }),
+        apiFetch("/api/v1/inventory", { cache: "no-store" }),
+        apiFetch("/api/v1/suppliers", { cache: "no-store" }),
       ]);
       if (!invRes.ok) throw new Error(`API error ${invRes.status}`);
       const invData = await invRes.json();
@@ -86,7 +85,7 @@ export default function InventoryPage() {
   async function handleAdjustStock(medicineId: string, delta: number) {
     try {
       setError(null);
-      const res = await fetch(`${API_BASE}/api/v1/inventory/${medicineId}/adjust`, {
+      const res = await apiFetch(`/api/v1/inventory/${medicineId}/adjust`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ delta }),
@@ -101,7 +100,7 @@ export default function InventoryPage() {
   async function handleLinkSupplier(medicineId: string, supplierId: string) {
     try {
       setError(null);
-      const res = await fetch(`${API_BASE}/api/v1/inventory/${medicineId}/supplier`, {
+      const res = await apiFetch(`/api/v1/inventory/${medicineId}/supplier`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ supplier_id: supplierId || null }),
@@ -116,7 +115,7 @@ export default function InventoryPage() {
   async function handleMarkOrdered(notificationId: string) {
     try {
       setError(null);
-      const res = await fetch(`${API_BASE}/api/v1/inventory/notifications/${notificationId}/order`, {
+      const res = await apiFetch(`/api/v1/inventory/notifications/${notificationId}/order`, {
         method: "POST",
       });
       if (!res.ok) throw new Error(`Failed (${res.status})`);
@@ -132,7 +131,7 @@ export default function InventoryPage() {
     setAdding(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/inventory`, {
+      const res = await apiFetch("/api/v1/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -162,7 +161,7 @@ export default function InventoryPage() {
     setAddingSup(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/suppliers`, {
+      const res = await apiFetch("/api/v1/suppliers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

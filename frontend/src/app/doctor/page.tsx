@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { BlockedSlotItem, CalendarAppointment, DayCalendar } from "@/components/DayCalendar";
 import { FinancePanel } from "@/components/FinancePanel";
+import { apiFetch } from "@/lib/api";
 import { getAuthHeaders, useStaffRole } from "@/lib/staffRole";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface PatientInfo {
   id: string;
@@ -132,11 +131,11 @@ export default function DoctorDashboardPage() {
     try {
       const headers = await getAuthHeaders();
       const [dashRes, apptRes, fuRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/doctor/dashboard`, { cache: "no-store", headers }),
-        fetch(`${API_BASE}/api/v1/appointments?date=${encodeURIComponent(selectedDate)}`, {
+        apiFetch("/api/v1/doctor/dashboard", { cache: "no-store", headers }),
+        apiFetch(`/api/v1/appointments?date=${encodeURIComponent(selectedDate)}`, {
           cache: "no-store",
         }),
-        fetch(`${API_BASE}/api/v1/follow-ups`, { cache: "no-store" }),
+        apiFetch("/api/v1/follow-ups", { cache: "no-store" }),
       ]);
       if (!dashRes.ok) throw new Error(`API error ${dashRes.status}`);
       const data = await dashRes.json();
@@ -189,7 +188,7 @@ export default function DoctorDashboardPage() {
     setSafetyAlerts([]);
 
     try {
-      const res = await fetch(`${API_BASE}/api/v1/doctor/safety-check`, {
+      const res = await apiFetch("/api/v1/doctor/safety-check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -226,7 +225,7 @@ export default function DoctorDashboardPage() {
     setSaving(true);
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/doctor/visits`, {
+      const res = await apiFetch("/api/v1/doctor/visits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -265,7 +264,7 @@ export default function DoctorDashboardPage() {
     try {
       const reminderTypes =
         followUpType === "Scaling" ? ["6_month_recall"] : ["24h_before", "2h_before"];
-      const res = await fetch(`${API_BASE}/api/v1/follow-ups`, {
+      const res = await apiFetch("/api/v1/follow-ups", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -296,7 +295,7 @@ export default function DoctorDashboardPage() {
   async function handleRunDueReminders() {
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/reminders/run-due?force=true`, { method: "POST" });
+      const res = await apiFetch("/api/v1/reminders/run-due?force=true", { method: "POST" });
       const data = await res.json();
       setFeedback({
         type: "ok",
@@ -315,7 +314,7 @@ export default function DoctorDashboardPage() {
     e.preventDefault();
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/clinic/blocked-slots`, {
+      const res = await apiFetch("/api/v1/clinic/blocked-slots", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

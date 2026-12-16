@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 export interface CalendarPatientInfo {
   id: string;
@@ -147,7 +146,7 @@ export function DayCalendar({
     setSubmitting(true);
     setModalError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/public/book`, {
+      const res = await apiFetch("/api/v1/public/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -181,7 +180,7 @@ export function DayCalendar({
       const endMins = modalSlot.minutes + 30;
       const endHh = String(Math.floor(endMins / 60)).padStart(2, "0");
       const endMm = String(endMins % 60).padStart(2, "0");
-      const res = await fetch(`${API_BASE}/api/v1/clinic/blocked-slots`, {
+      const res = await apiFetch("/api/v1/clinic/blocked-slots", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

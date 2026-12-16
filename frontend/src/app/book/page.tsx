@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 interface SlotItem {
   time: string;
@@ -52,9 +51,9 @@ export default function PublicBookPage() {
     setLoadingSlots(true);
     setError(null);
     try {
-      const res = await fetch(
-        `${API_BASE}/api/v1/public/available-slots?date=${encodeURIComponent(targetDate)}`,
-        { cache: "no-store" }
+      const res = await apiFetch(
+        `/api/v1/public/available-slots?date=${encodeURIComponent(targetDate)}`,
+        { cache: "no-store", skipAuth: true }
       );
       if (!res.ok) throw new Error(`Failed to load slots (${res.status})`);
       const data = await res.json();
@@ -77,8 +76,9 @@ export default function PublicBookPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/public/book`, {
+      const res = await apiFetch("/api/v1/public/book", {
         method: "POST",
+        skipAuth: true,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           patient_name: patientName.trim(),

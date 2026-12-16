@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar";
+import { ServerStatusBanner } from "@/components/ServerStatusBanner";
 import { StaffRoleProvider } from "@/lib/staffRole";
 import "./globals.css";
 
@@ -18,6 +19,7 @@ export default function RootLayout({
     <html lang="ta">
       <body className="bg-[#f8fafc] text-slate-900 antialiased">
         <StaffRoleProvider>
+          <ServerStatusBanner />
           <div className="min-h-screen md:flex">
             <Navbar />
             <div className="flex-1 min-w-0">{children}</div>

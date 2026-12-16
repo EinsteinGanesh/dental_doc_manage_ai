@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { API_BASE, apiFetch } from "@/lib/api";
 import { getAuthHeaders } from "@/lib/staffRole";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface MoneyBucket {
   total: number;
@@ -86,8 +85,8 @@ export function FinancePanel() {
   const loadFinance = useCallback(async () => {
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch(
-        `${API_BASE}/api/v1/finance/summary?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`,
+      const res = await apiFetch(
+        `/api/v1/finance/summary?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`,
         { cache: "no-store", headers }
       );
       if (!res.ok) throw new Error(`API error ${res.status}`);
@@ -113,7 +112,7 @@ export function FinancePanel() {
     setFeedback(null);
     try {
       const authHeaders = await getAuthHeaders();
-      const res = await fetch(`${API_BASE}/api/v1/finance/expenses`, {
+      const res = await apiFetch("/api/v1/finance/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
@@ -148,7 +147,7 @@ export function FinancePanel() {
     setFeedback(null);
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch(`${API_BASE}/api/v1/finance/expenses/${id}`, {
+      const res = await apiFetch(`/api/v1/finance/expenses/${id}`, {
         method: "DELETE",
         headers,
       });
@@ -168,7 +167,7 @@ export function FinancePanel() {
     setFeedback(null);
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch(pdfUrl, { headers });
+      const res = await apiFetch(pdfUrl, { headers });
       if (!res.ok) throw new Error(`Failed (${res.status})`);
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

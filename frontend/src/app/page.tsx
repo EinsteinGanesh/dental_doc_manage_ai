@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API_BASE, apiFetch } from "@/lib/api";
 
 type AppointmentStatus =
   | "scheduled"
@@ -103,7 +102,7 @@ export default function FrontDeskPage() {
   const fetchAppointments = useCallback(async () => {
     try {
       setError(null);
-      const res = await fetch(`${API_BASE}/api/v1/appointments`, { cache: "no-store" });
+      const res = await apiFetch("/api/v1/appointments", { cache: "no-store" });
       if (!res.ok) {
         throw new Error(`API error ${res.status}`);
       }
@@ -126,7 +125,7 @@ export default function FrontDeskPage() {
     setUpdatingId(appointmentId);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/appointments/${appointmentId}/status`, {
+      const res = await apiFetch(`/api/v1/appointments/${appointmentId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -150,7 +149,7 @@ export default function FrontDeskPage() {
     setUpdatingId(appointmentId);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/appointments/${appointmentId}`, {
+      const res = await apiFetch(`/api/v1/appointments/${appointmentId}`, {
         method: "DELETE",
       });
       if (!res.ok) {

@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 interface ProtocolItem {
   treatment_name: string;
@@ -83,12 +82,12 @@ export default function PatientsDirectoryPage() {
 
   const loadDirectory = useCallback(async (q: string) => {
     try {
-      const url = q.trim()
-        ? `${API_BASE}/api/v1/patients?search=${encodeURIComponent(q.trim())}`
-        : `${API_BASE}/api/v1/patients`;
+      const path = q.trim()
+        ? `/api/v1/patients?search=${encodeURIComponent(q.trim())}`
+        : "/api/v1/patients";
       const [patRes, protoRes] = await Promise.all([
-        fetch(url, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/v1/treatment-protocols`, { cache: "no-store" }),
+        apiFetch(path, { cache: "no-store" }),
+        apiFetch("/api/v1/treatment-protocols", { cache: "no-store" }),
       ]);
       if (patRes.ok) {
         const data = await patRes.json();
@@ -104,7 +103,7 @@ export default function PatientsDirectoryPage() {
   }, []);
 
   const loadProfile = useCallback(async (id: string) => {
-    const res = await fetch(`${API_BASE}/api/v1/patients/${id}`, { cache: "no-store" });
+    const res = await apiFetch(`/api/v1/patients/${id}`, { cache: "no-store" });
     if (res.ok) {
       setProfile(await res.json());
     }
@@ -126,7 +125,7 @@ export default function PatientsDirectoryPage() {
     setRecording(true);
     setFeedback(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/patients/${selectedId}/treatments`, {
+      const res = await apiFetch(`/api/v1/patients/${selectedId}/treatments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

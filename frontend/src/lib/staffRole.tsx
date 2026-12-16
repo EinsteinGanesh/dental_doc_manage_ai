@@ -1,9 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { isAuthConfigured, supabase } from "@/lib/supabaseClient";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export type StaffRole = "doctor" | "admin" | "nurse" | "front_desk" | string;
 
@@ -71,7 +70,7 @@ export function StaffRoleProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const res = await fetch(`${API_BASE}/api/v1/auth/me`, {
+        const res = await apiFetch("/api/v1/auth/me", {
           headers: { Authorization: `Bearer ${session.access_token}` },
           cache: "no-store",
         });
