@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 interface PatientOption {
   id: string;
@@ -391,7 +390,6 @@ export default function LabTrackerPage() {
                     const isOverdue = o.status === "sent_to_lab" && o.expected_date < todayStr;
                     const labPhoneRaw = o.lab_whatsapp || o.dental_labs?.whatsapp_number;
                     const patientName = o.patients?.full_name || "Patient";
-                    const labStatusMsg = `வணக்கம் ${o.lab_name}, பேஷண்ட் ${patientName} உடைய ${o.item_type} (Sent: ${o.sent_date}) ரெடி ஆகிவிட்டதா? எப்போ டெலிவரி வரும்?`;
 
                     return (
                       <tr key={o.id} className={isOverdue ? "bg-rose-50/70" : ""}>
@@ -434,12 +432,8 @@ export default function LabTrackerPage() {
                               <button
                                 type="button"
                                 disabled={!labPhoneRaw}
-                                title={!labPhoneRaw ? "Add lab WhatsApp number first" : "Open WhatsApp with pre-filled status message"}
-                                onClick={() => {
-                                  if (labPhoneRaw) {
-                                    window.open(buildWhatsAppUrl(labPhoneRaw, labStatusMsg), "_blank", "noopener,noreferrer");
-                                  }
-                                }}
+                                title={!labPhoneRaw ? "Add lab WhatsApp number first" : "Send instant WhatsApp status ping from app"}
+                                onClick={() => handlePingLabBot(o.id)}
                                 className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed"
                               >
                                 💬 Ask Lab Status
